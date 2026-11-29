@@ -89,11 +89,13 @@ int main() {
 
     // 5. Wire MQTT listeners BEFORE mqtt_client.start() (configASSERT(!started_)),
     //    and attach Ethernet link-state notifications AFTER mqtt_client.start().
-    mqtt_client.set_message_listener(edr_mqtt);
+mqtt_client.set_message_listener(edr_mqtt);
     if (!mqtt_client.add_broker_connection_listener(edr_mqtt)
+        || !mqtt_client.add_broker_connection_listener(user_interface)
         || !ethernet.start()
         || !mqtt_client.start()
         || !ethernet.add_link_state_client(mqtt_client)
+        || !ethernet.add_link_state_client(user_interface)
         || !edr_mqtt.start()) {
         stm32f407::halt();
     }

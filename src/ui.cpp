@@ -1,14 +1,12 @@
 #include "ui.hpp"
+#include "ethernet.hpp"
+#include "mqtt_client.hpp"
 
 #include <cstddef>
 #include <cstring>
 #include <string_view>
 
 #include <printf/printf.h>
-
-extern "C" {
-#include "stm32f4xx_hal.h"
-}
 
 namespace {
 

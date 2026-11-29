@@ -8,10 +8,14 @@ extern "C" {
 }
 
 #include "edr_controller.hpp"
+#include "ethernet.hpp"
+#include "mqtt_client.hpp"
 #include "stm32f407/keyboard.hpp"
 #include "stm32f407/wh1602.hpp"
 
-class Ui : public stm32f407::IButtonListener {
+class Ui : public stm32f407::IButtonListener,
+           public network::ILinkStateClient,
+           public network::IBrokerConnectionListener {
 public:
     Ui(stm32f407::Wh1602& display, EdrController& edr);
 
@@ -21,9 +25,15 @@ public:
     // Called from Keyboard task when SW1..SW5 are pressed/released.
     void on_button_event(const stm32f407::ButtonEvent& event) override;
 
-    // Ready for later Ethernet / MQTT integration (Screen 2).
-    void set_eth_connected(bool connected)  { eth_up_  = connected; }
-    void set_mqtt_connected(bool connected) { mqtt_up_ = connected; }
+    // Called from Ethernet task when RMII/PHY link goes UP or DOWN.
+    void on_link_state_changed(network::LinkState state) override {
+        eth_up_ = (state == network::LinkState::UP);
+    }
+
+    // Called from coreMQTT-Agent task when broker connects or disconnects.
+    void on_broker_connection_changed(bool connected) override {
+        mqtt_up_ = connected;
+    }
 
 private:
     static constexpr std::uint8_t kScreenCount = 3U;
