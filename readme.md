@@ -11,7 +11,7 @@ Built on the  **STM32F4DISCOVERY (STM32F407VGT6)** and **GlobalLogic Extension B
 * Reads raw 3-axis acceleration from the **LSM9DS1** over I2C1 every `20 ms` into a static 150-sample circular buffer (`908 B` in `.bss`), keeping 2 seconds of pre-impact history warm even while disarmed (this mode does not record the crash even if the acceleration threshold is exceeded).
 * When armed and resultant acceleration exceeds set threshold of **2.5 g** ($g^2 > 6.25$), a 3-state FreeRTOS FSM captures 50 additional post-impact samples (`1.0 s`), unrolls the ring buffer chronologically, and enters a `1.0 s` cooldown.
 * Writes the packed **916-byte `CrashRecord`** to **Sector 0** of the external **SST25VF016B** SPI NOR Flash. Pulling the 12 V supply wipes the SRAM, and the board recovers and verifies the stored record automatically on boot.
-* Seals bytes `0..911` using the STM32F407's hardware CRC-32 unit (`0x04C11DB7` is the remainder, MPEG-2). Pressing **SW4** flips a single LSB at the impact boundary (`samples[100].az ^= 0x0001`, a `0.244 mg` shift) in Flash without updating the checksum, turning ON the Red LED, switching the LCD to `TAMPER!`, and flagging `CRC:FAIL` over MQTT even across reboots.
+* Seals bytes `0..911` using the STM32F407's hardware CRC-32 unit (`0x04C11DB7` is the polynomial, MPEG-2). Pressing **SW4** flips a single LSB at the impact boundary (`samples[100].az ^= 0x0001`, a `0.244 mg` shift) in Flash without updating the checksum, turning ON the Red LED, switching the LCD to `TAMPER!`, and flagging `CRC:FAIL` over MQTT even across reboots.
 * Operates fully offline via the 16×2 WH1602 LCD, D-pad buttons (`SW1`–`SW4`), and status LEDs (`PD12`/`PD14`), while also supporting remote `ARM`, `DISARM`, and `READ` commands and live waveform plotting in `viewer.py` (Using `paho-mqtt` and `matplotlib`).
 
 ---
@@ -85,7 +85,7 @@ All drivers and FreeRTOS objects are statically allocated in `.bss` SRAM inside 
 | `4` | `event_id` | 4 B | Incident counter (preserved across reboots). |
 | `8` | `peak_g` | 4 B | Peak G-force across all 150 raw 50 Hz samples (`float`). |
 | `12` | `samples[150]` | 900 B | 150 × 6-byte `ImuSample` (`[0..99]` pre-shock, `[100..149]` post-shock). |
-| `912` | `crc32` | 4 B | Hardware CRC-32 (poly remainder `0x04C11DB7`, init `0xFFFFFFFF`) over bytes `0..911`. |
+| `912` | `crc32` | 4 B | Hardware CRC-32 (polynomial `0x04C11DB7`, init `0xFFFFFFFF`) over bytes `0..911`. |
 
 ---
 
@@ -125,7 +125,7 @@ Flash and debug `build/debug/embedded_workshop.elf` over ST-Link via VS Code (`F
 
 ## MQTT Protocol & Python Viewer
 
-Each board derives a permanent 24-character hex `<DEVICE_ID>` (note that I am including a generic placeholder as the device ID varies from discovery board to discovery board) obtained from the STM32's 96-bit factory UID (`0x1FFF7A10`), printed on `USART3` at boot and visible in the MQTT path, which is used to verify the correct board here.
+Each different discovery board derives a permanent 24-character hex `<DEVICE_ID>` obtained from the STM32's 96-bit factory UID (`0x1FFF7A10`), printed on `USART3` at boot and visible in the MQTT path, which is used to verify the correct board here.
 
 * **Telemetry:**
   ```text
