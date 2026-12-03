@@ -1,18 +1,18 @@
 # BlackBox-EDR
 
-**Tamper-evident Event Data Recorder on STM32F407** — continuously buffers 3-axis acceleration in SRAM, freezes a 3-second forensic window around impacts (`2.0 s` pre-shock + `1.0 s` post-shock), seals it with STM32 Hardware CRC-32 into external SPI NOR Flash, and streams waveforms over bidirectional MQTT to a Python desktop viewer.
+**Tamper-evident Event Data Recorder on STM32F407**, continuously buffers 3-axis acceleration in SRAM, freezes a 3-second window around impacts (`2.0 s` pre-shock + `1.0 s` post-shock), with STM32 Hardware CRC-32 into external SPI NOR Flash, and sends waveforms over bidirectional MQTT to a Python desktop viewer.
 
-Built on the **STM32F4DISCOVERY (STM32F407VGT6)** and **GlobalLogic Extension Board** using FreeRTOS, FreeRTOS-Plus-TCP, and coreMQTT.
+Built on the **STM32F4DISCOVERY (STM32F407VGT6)** and **GlobalLogic Extension Board** using FreeRTOS and coreMQTT.
 
 ---
 
 ## What It Does
 
-* **Continuous 50 Hz Pre-Trigger Buffering:** Reads raw 3-axis acceleration from the **LSM9DS1** over I2C1 every `20 ms` into a static 150-sample circular buffer (`908 B` in `.bss`), keeping 2 seconds of pre-impact history warm even while disarmed.
-* **Deterministic Shock Capture:** When armed and resultant acceleration exceeds **2.5 g** ($g^2 > 6.25$), a 3-state FreeRTOS FSM captures 50 additional post-impact samples (`1.0 s`), unrolls the buffer chronologically, and enters a `1.0 s` cooldown.
-* **Power-Loss Persistence:** Writes the packed **916-byte `CrashRecord`** to **Sector 0** of the external **SST25VF016B** SPI NOR Flash. Pulling the 12 V supply wipes SRAM, and the board recovers and verifies the stored record automatically on boot.
-* **Hardware CRC-32 Tamper Detection:** Seals bytes `0..911` using the STM32F407's hardware CRC-32 unit (`0x04C11DB7`, MPEG-2). Pressing **SW4** flips a single LSB at the impact boundary (`samples[100].az ^= 0x0001`, a `0.244 mg` shift) in Flash without updating the checksum—latching the Red LED, switching the LCD to `TAMPER!`, and flagging `CRC:FAIL` over MQTT even across reboots.
-* **Standalone Local HMI + Bidirectional MQTT:** Operates fully offline via the 16×2 WH1602 LCD, D-pad buttons (`SW1`–`SW4`), and status LEDs (`PD12`/`PD14`), while also supporting remote `ARM`, `DISARM`, and `READ` commands and live waveform plotting in `tools/viewer.py`.
+* Reads raw 3-axis acceleration from the **LSM9DS1** over I2C1 every `20 ms` into a static 150-sample circular buffer (`908 B` in `.bss`), keeping 2 seconds of pre-impact history warm even while disarmed.
+* When armed and resultant acceleration exceeds **2.5 g** ($g^2 > 6.25$), a 3-state FreeRTOS FSM captures 50 additional post-impact samples (`1.0 s`), unrolls the buffer chronologically, and enters a `1.0 s` cooldown.
+* Writes the packed **916-byte `CrashRecord`** to **Sector 0** of the external **SST25VF016B** SPI NOR Flash. Pulling the 12 V supply wipes SRAM, and the board recovers and verifies the stored record automatically on boot.
+* Seals bytes `0..911` using the STM32F407's hardware CRC-32 unit (`0x04C11DB7`, MPEG-2). Pressing **SW4** flips a single LSB at the impact boundary (`samples[100].az ^= 0x0001`, a `0.244 mg` shift) in Flash without updating the checksum—latching the Red LED, switching the LCD to `TAMPER!`, and flagging `CRC:FAIL` over MQTT even across reboots.
+*Operates fully offline via the 16×2 WH1602 LCD, D-pad buttons (`SW1`–`SW4`), and status LEDs (`PD12`/`PD14`), while also supporting remote `ARM`, `DISARM`, and `READ` commands and live waveform plotting in `tools/viewer.py`.
 
 ---
 
