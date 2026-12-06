@@ -8,11 +8,12 @@ extern "C" {
 }
 
 namespace {
-constexpr uint32_t kPeriodMs      = 20U;   // 50 Hz sampling cadence
-constexpr uint32_t kFlashSector   = 0U;    // Single-slot storage (Sector 0)
-constexpr float    kShockLimitSq  = 6.25f; // 2.5 g * 2.5 g
-constexpr int      kPostTicks     = 50;    // 1.0 s post-shock capture
-constexpr int      kCooldownTicks = 50;    // 1.0 s lockout after saving
+constexpr uint32_t kPeriodMs         = 20U;   // 50 Hz sampling cadence
+constexpr uint32_t kFlashSector      = 0U;    // Single-slot storage (Sector 0)
+constexpr float    kShockLimitSq     = 6.25f; // 2.5 g * 2.5 g
+constexpr int      kPostTicks        = 50;    // 1.0 s post-shock capture
+constexpr int      kCooldownTicks    = 50;    // 1.0 s lockout after saving
+constexpr int      kSensorFaultTicks = 5;     // 5 consecutive I2C1 fails (100 ms)
 } // namespace
 
 EdrController::EdrController(stm32f407::ImuDriver& imu,
@@ -111,6 +112,9 @@ void EdrController::run() {
         // Read 3-axis accelerometer sample and keep the 3-second ring buffer warm
         stm32f407::ImuSample s{};
         if (imu_.read_sample(s)) {
+            i2c_fail_streak_ = 0;
+            sensor_fault_    = false;
+
             ring_.push(s);
 
             const float ax    = stm32f407::ImuDriver::raw_to_g(s.ax);
@@ -150,10 +154,27 @@ void EdrController::run() {
                     last_wake       = xTaskGetTickCount(); // Re-sync after Flash write
                 }
             }
+        } else {
+            if (i2c_fail_streak_ < kSensorFaultTicks) {
+                ++i2c_fail_streak_;
+            }
+            if (i2c_fail_streak_ >= kSensorFaultTicks) {
+                sensor_fault_ = true;
+                live_g_       = 0.0f;
+
+                // Abort any active capture so partial/stale data is never committed
+                if (state_ == State::POST_CAPTURE) {
+                    state_          = armed_cmd_ ? State::ARMED : State::DISARMED;
+                    post_ticks_     = 0;
+                    cooldown_ticks_ = 0;
+                }
+            }
         }
 
-        // Red LED (PD14): solid ON during 1 s POST_CAPTURE or when tampered, else OFF
-        const bool led_on = (state_ == State::POST_CAPTURE) || (has_crash_ && !crc_ok_);
+        // Red LED (PD14): solid ON during POST_CAPTURE, tamper, or IMU sensor fault
+        const bool led_on = (state_ == State::POST_CAPTURE) ||
+                            (has_crash_ && !crc_ok_) ||
+                            sensor_fault_;
         set_red_led(led_on);
 
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kPeriodMs));

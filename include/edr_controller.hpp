@@ -62,12 +62,13 @@ public:
     void request_tamper();
 
     // Status getters for Ui (16x2 LCD) and MqttClient.
-    State    state()       const { return state_; }
-    float    live_g()      const { return live_g_; }
-    bool     has_crash()   const { return has_crash_; }
-    bool     crc_ok()      const { return crc_ok_; }
-    uint32_t event_count() const { return event_count_; }
-    float    peak_g()      const { return has_crash_ ? record_.peak_g : 0.0f; }
+    State    state()        const { return state_; }
+    float    live_g()       const { return live_g_; }
+    bool     has_crash()    const { return has_crash_; }
+    bool     crc_ok()       const { return crc_ok_; }
+    bool     sensor_fault() const { return sensor_fault_; }
+    uint32_t event_count()  const { return event_count_; }
+    float    peak_g()       const { return has_crash_ ? record_.peak_g : 0.0f; }
 
     // Returns true once after a new crash is committed so MQTT publishes it.
     bool take_crash_ready();
@@ -92,17 +93,19 @@ private:
     TaskHandle_t     task_handle_ = nullptr;
 
     // Shared with Ui and MqttClient tasks (single-core Cortex-M4)
-    volatile bool     armed_cmd_   = false;
-    volatile bool     tamper_cmd_  = false;
-    volatile State    state_       = State::DISARMED;
-    volatile float    live_g_      = 0.0f;
-    volatile bool     has_crash_   = false;
-    volatile bool     crc_ok_      = true;
-    volatile uint32_t event_count_ = 0U;
-    volatile bool     crash_ready_ = false;
+    volatile bool     armed_cmd_    = false;
+    volatile bool     tamper_cmd_   = false;
+    volatile State    state_        = State::DISARMED;
+    volatile float    live_g_       = 0.0f;
+    volatile bool     has_crash_    = false;
+    volatile bool     crc_ok_       = true;
+    volatile bool     sensor_fault_ = false;
+    volatile uint32_t event_count_  = 0U;
+    volatile bool     crash_ready_  = false;
 
     // Internal FSM variables (touched only by the 50 Hz task)
-    float peak_g_         = 0.0f;
-    int   post_ticks_     = 0;
-    int   cooldown_ticks_ = 0;
+    float peak_g_          = 0.0f;
+    int   post_ticks_      = 0;
+    int   cooldown_ticks_  = 0;
+    int   i2c_fail_streak_ = 0;
 };

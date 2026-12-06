@@ -99,11 +99,14 @@ void Ui::run() {
 }
 
 void Ui::update_leds() {
-    const auto state    = edr_.state();
-    const bool armed    = (state == EdrController::State::ARMED) ||
-                          (state == EdrController::State::POST_CAPTURE);
-    const bool tampered = edr_.has_crash() && !edr_.crc_ok();
-    const bool red_on   = (state == EdrController::State::POST_CAPTURE) || tampered;
+    const auto state        = edr_.state();
+    const bool armed        = (state == EdrController::State::ARMED) ||
+                              (state == EdrController::State::POST_CAPTURE);
+    const bool tampered     = edr_.has_crash() && !edr_.crc_ok();
+    const bool sensor_fault = edr_.sensor_fault();
+    const bool red_on       = (state == EdrController::State::POST_CAPTURE) ||
+                              tampered ||
+                              sensor_fault;
 
     HAL_GPIO_WritePin(GPIOD, kGreenLedPin, armed  ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOD, kRedLedPin,   red_on ? GPIO_PIN_SET : GPIO_PIN_RESET);
@@ -113,34 +116,45 @@ void Ui::render_screen() {
     char row0[17]{};
     char row1[17]{};
 
-    const std::uint8_t page      = screen_;
-    const auto         state     = edr_.state();
-    const bool         has_crash = edr_.has_crash();
-    const bool         crc_ok    = edr_.crc_ok();
+    const std::uint8_t page         = screen_;
+    const auto         state        = edr_.state();
+    const bool         has_crash    = edr_.has_crash();
+    const bool         crc_ok       = edr_.crc_ok();
+    const bool         sensor_fault = edr_.sensor_fault();
 
     if (page == 0U) {
-        const char* state_str = "DISARM";
-        if (state == EdrController::State::ARMED) {
-            state_str = "ARMED ";
-        } else if (state == EdrController::State::POST_CAPTURE) {
-            state_str = "CAPTUR";
-        }
-
-        const char* integrity_str = "NO LOG ";
-        if (has_crash) {
-            integrity_str = crc_ok ? "CRC:OK " : "TAMPER!";
-        }
-
-        snprintf(row0, sizeof(row0), "%-6s   %-7s", state_str, integrity_str);
-
-        unsigned w = 0U;
-        unsigned f = 0U;
-        split_g(edr_.live_g(), w, f);
-        if (has_crash) {
-            const unsigned id = static_cast<unsigned>(edr_.record().event_id % 100U);
-            snprintf(row1, sizeof(row1), "G:%u.%02u   EVT:#%02u", w, f, id);
+        if (sensor_fault) {
+            snprintf(row0, sizeof(row0), "SENSOR FAULT!");
+            if (has_crash) {
+                const unsigned id = static_cast<unsigned>(edr_.record().event_id % 100U);
+                snprintf(row1, sizeof(row1), "I2C1 ERR EVT:#%02u", id);
+            } else {
+                snprintf(row1, sizeof(row1), "I2C1 ERR EVT:---");
+            }
         } else {
-            snprintf(row1, sizeof(row1), "G:%u.%02u   EVT:---", w, f);
+            const char* state_str = "DISARM";
+            if (state == EdrController::State::ARMED) {
+                state_str = "ARMED ";
+            } else if (state == EdrController::State::POST_CAPTURE) {
+                state_str = "CAPTUR";
+            }
+
+            const char* integrity_str = "NO LOG ";
+            if (has_crash) {
+                integrity_str = crc_ok ? "CRC:OK " : "TAMPER!";
+            }
+
+            snprintf(row0, sizeof(row0), "%-6s   %-7s", state_str, integrity_str);
+
+            unsigned w = 0U;
+            unsigned f = 0U;
+            split_g(edr_.live_g(), w, f);
+            if (has_crash) {
+                const unsigned id = static_cast<unsigned>(edr_.record().event_id % 100U);
+                snprintf(row1, sizeof(row1), "G:%u.%02u   EVT:#%02u", w, f, id);
+            } else {
+                snprintf(row1, sizeof(row1), "G:%u.%02u   EVT:---", w, f);
+            }
         }
     } else if (page == 1U) {
         if (has_crash) {
