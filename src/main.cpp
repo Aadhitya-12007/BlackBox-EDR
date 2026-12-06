@@ -103,6 +103,6 @@ mqtt_client.set_message_listener(edr_mqtt);
     printf("Starting FreeRTOS scheduler\n");
     vTaskStartScheduler();
 
-    // Unreachable unless FreeRTOS heap_4 lacks RAM for Idle/Timer tasks.
+    // Unreachable unless FreeRTOS heap_4 lacks RAM for Idle/Timer tasks (this is dynamic)
     stm32f407::halt();
 }
