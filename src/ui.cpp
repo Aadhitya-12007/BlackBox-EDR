@@ -1,5 +1,7 @@
 #include "ui.hpp"
-#include "stm32f4xx_hal.h"
+extern "C" { 
+#include "stm32f4xx_hal.h" 
+}
 
 #include <cstddef>
 #include <cstring>
