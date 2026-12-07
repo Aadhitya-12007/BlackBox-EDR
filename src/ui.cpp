@@ -1,6 +1,5 @@
 #include "ui.hpp"
-#include "ethernet.hpp"
-#include "mqtt_client.hpp"
+#include "stm32f4xx_hal.h"
 
 #include <cstddef>
 #include <cstring>
