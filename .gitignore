@@ -1,2 +1,7 @@
 /build/
 /compile_commands.json
+
+# Editor swap and backup files
+*.swp
+*.swo
+*~
