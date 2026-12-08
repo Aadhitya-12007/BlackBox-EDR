@@ -25,7 +25,6 @@ add_executable(${PROJECT_NAME}
     src/errors.cpp
     src/ethernet.cpp
     src/humidity_publisher.cpp
-    src/leds_controller.cpp
     src/main.cpp
     src/mqtt_client.cpp
     src/mqtt_transport.cpp
