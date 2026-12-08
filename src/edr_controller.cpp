@@ -42,11 +42,11 @@ void EdrController::task_entry(void* arg) {
 }
 
 // ---------------------------------------------------------------------------
-// Hardware Helpers: STM32F407 CRC-32 Unit (RM0090 Section 4) & Red LED (PD14)
+// STM32F407 CRC-32 Unit & Red LED (PD14) (PENDING - have to make the LED single owner, belonging to Ui)
 // ---------------------------------------------------------------------------
 uint32_t EdrController::compute_crc32(const void* data, std::size_t len_bytes) {
     __HAL_RCC_CRC_CLK_ENABLE();
-    CRC->CR = CRC_CR_RESET; // Resets CRC_DR to 0xFFFFFFFF (poly 0x04C11DB7)
+    CRC->CR = CRC_CR_RESET; // Resets CRC_DR to 0xFFFFFFFF (and selects poly 0x04C11DB7)
 
     const auto* bytes = static_cast<const uint8_t*>(data);
     for (std::size_t i = 0U; i + 4U <= len_bytes; i += 4U) {
