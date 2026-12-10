@@ -131,7 +131,7 @@ Each different discovery board derives a permanent 24-character hex `<DEVICE_ID>
   ```text
   ID:3,PEAK:2.82,CRC:OK,G:1.00,0.98,...,2.64,...,1.04
   ```
-  Publishes automatically on shock capture, tamper simulation, or `READ` request. The 150 samples (50 Hz) are downsampled 2:1 to 75 resultant G-force points (25 Hz) to fit comfortably in a single packet (1024 B), while `PEAK` reports the true 50 Hz maximum. Returns `EMPTY` if Sector 0 has no stored event.
+  Publishes on `READ` request. The 150 samples (50 Hz) are downsampled 2:1 to 75 resultant G-force points (25 Hz) to fit comfortably in a single packet (1024 B), while `PEAK` reports the true 50 Hz maximum. Returns `EMPTY` if Sector 0 has no stored event.
 * **Commands:**
   Plain-text payloads: `ARM`, `DISARM`, `READ`.
 
