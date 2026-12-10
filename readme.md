@@ -149,4 +149,4 @@ python3 viewer.py <24_CHAR_DEVICE_ID>
 ## Hardware Verification
 
 * Probed `PB6` (`SCL`) and `PB9` (`SDA`) at `4 MHz` using an 8-channel USB logic analyzer (`fx2lafw`). Verified steady `50 Hz` (`20.0 ms`) polling and decoded `Address read: 6B` 6-byte bursts completing in `~220 µs` (`~1.1%` bus duty cycle), with raw desk-idle readings matching `+1.00 g` on the Z-axis.
-* Verified remote/local arming, `> 2.5 g` impact capture, full 12 V power-pull survival with Flash Sector 0 recovery (`CRC:OK`), and persistent 1-bit tamper detection via `SW4` (`TAMPER!` / `CRC:FAIL`) across both the local LCD/LEDs and `viewer.py`.
+* Verified remote/local arming, `> 2.5 g` impact capture, full 12 V power-pull survival with Flash Sector 0 recovery (`CRC:OK`), and persistent 1-bit tamper detection via `SW4` (`TAMPER!` / `CRC:FAIL`) across the local LCD/LEDs.
